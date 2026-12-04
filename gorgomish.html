@@ -7128,7 +7128,7 @@ Camp.reset = function () {
 (function () {
 'use strict';
 const WL = window.WL, M = WL.M, Obj = WL.Obj, State = WL.State, Env = WL.Env, Play = WL.Play, Wd = WL.World, T = WL.Terrain, Act = WL.Act, Noise = WL.Noise, SF = T.SURF;
-const Ev = WL.Events = { defs: {}, cur: [], orph: [], t: 0, next: 100, trav: 0, px: null, py: null, vx: 0, vy: 0, on: true, rng: WL.rng(4417), force: null, pts: null, uid: 1, orT: 0, fireT: 12, cx: null, cxT: 0, lastSpot: null };
+const Ev = WL.Events = { defs: {}, cur: [], orph: [], t: 0, next: 45, trav: 0, px: null, py: null, vx: 0, vy: 0, on: true, rng: WL.rng(4417), force: null, pts: null, uid: 1, orT: 0, fireT: 12, cx: null, cxT: 0, lastSpot: null };
 Ev.seed = s => { Ev.rng = WL.rng(s); };
 const rnd = () => Ev.rng.next(), rr = (a, b) => a + (b - a) * rnd(), pick = a => a[(rnd() * a.length) | 0];
 Ev.rnd = rnd; Ev.rr = rr; Ev.pick = pick;
@@ -7263,7 +7263,7 @@ Ev.finish = function (inst, why) {
   if (inst.fin) return; inst.fin = true; inst.why = why || inst.why || 'done'; const d = inst.def; if (d.end) { try { d.end(inst, inst.why); } catch (e) { WL.errors && WL.errors.push('event end ' + inst.id + ': ' + e.message); } }
   const i = Ev.cur.indexOf(inst); if (i >= 0) Ev.cur.splice(i, 1);
   for (const o of inst.objs) if (!o.dead) Ev.orph.push(o); inst.objs.length = 0;
-  Ev.store().at[inst.id] = State.t; if (!d.ambient) { Ev.trav = 0; Ev.next = Math.max(Ev.next, rr(60, 120)); } WL.emit('eventEnd', inst.id, inst.why);
+  Ev.store().at[inst.id] = State.t; if (!d.ambient) { Ev.trav = 0; Ev.next = Math.max(Ev.next, rr(45, 95)); } WL.emit('eventEnd', inst.id, inst.why);
 };
 function sweep(dt) {
   Ev.orT -= dt; if (Ev.orT > 0) return; Ev.orT = 1; const P = Play.P, L = Ev.orph;
@@ -7281,9 +7281,10 @@ Ev.update = function (dt) {
     if (r || inst.over || (far && !inst.keep)) Ev.finish(inst, r && r !== true ? r : inst.over ? inst.why || 'done' : r ? 'done' : 'far');
   }
   Ev.cxT -= dt; if (Ev.cxT <= 0) { Ev.cxT = .25; Ev.cx = Ev.ctx(); } const c = Ev.cx;
+  if (!Ev.hinted && c && !c.town && State.t > 15 && Ev.trav > 40) { Ev.hinted = true; Play.say && Play.say('سفر کن — در جاده‌ها و بیابان همیشه چیزی پیش می‌آید', 6); }   // once per session: tell the traveler the road has scenes
   if ((Ev.force || Ev.trav >= 500) && Ev.ready(c)) {
     Ev.next -= dt;
-    if (Ev.next <= 0) { Ev.next = rr(70, 140); const id = Ev.force || Ev.roll(c); Ev.force = null; if (id) { if (!Ev.start(id, Ev.ctx())) Ev.next = 20; } else Ev.next = 25; }
+    if (Ev.next <= 0) { Ev.next = rr(45, 95); const id = Ev.force || Ev.roll(c); Ev.force = null; if (id) { if (!Ev.start(id, Ev.ctx())) Ev.next = 20; } else Ev.next = 25; }
   }
   Ev.fireT -= dt;                                                                                                                // a fire at night is a lantern in the dark
   if (Ev.fireT <= 0) {
@@ -7301,7 +7302,7 @@ Ev.probe = function () {
 };
 Ev.reset = function () {
   for (const i of Ev.cur) for (const o of i.objs) Ev.rm(o); Ev.cur.length = 0; for (const o of Ev.orph) Ev.rm(o); Ev.orph.length = 0;
-  Ev.t = 0; Ev.next = 100; Ev.trav = 0; Ev.px = null; Ev.vx = Ev.vy = 0; Ev.force = null; Ev.lastSpot = null; Ev.cx = null; Ev.cxT = 0; Ev.fireT = 12; delete State.events;
+  Ev.t = 0; Ev.next = 45; Ev.trav = 0; Ev.px = null; Ev.vx = Ev.vy = 0; Ev.force = null; Ev.lastSpot = null; Ev.cx = null; Ev.cxT = 0; Ev.fireT = 12; delete State.events;
 };
 Ev.dump = () => Ev.cur.map(i => ({ id: i.id, t: Math.round(i.t), ph: i.g ? i.g.ph : i.ph, objs: i.objs.length, x: Math.round(i.x), y: Math.round(i.y) }));
 
